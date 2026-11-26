@@ -10,7 +10,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
-		const f = await request.formData(), password = String(f.get('password') ?? ''), confirm = String(f.get('confirm') ?? '');
+		const f = await request.formData(),
+			password = String(f.get('password') ?? ''),
+			confirm = String(f.get('confirm') ?? '');
 		if (!isPassword(password)) return fail(400, { error: MSG.passwordLength });
 		if (password !== confirm) return fail(400, { error: MSG.passwordMatch });
 		const { error } = await locals.supabase.auth.updateUser({ password });

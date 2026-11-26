@@ -8,7 +8,10 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const id = Number(params.id);
 	const [r] = Number.isInteger(id)
-		? await db.select().from(request).innerJoin(tool, eq(request.tol_id, tool.tol_id))
+		? await db
+				.select()
+				.from(request)
+				.innerJoin(tool, eq(request.tol_id, tool.tol_id))
 				.where(and(eq(request.req_id, id), eq(request.usr_id, member(locals).id)))
 		: [];
 	if (!r) error(404, 'Request not found');

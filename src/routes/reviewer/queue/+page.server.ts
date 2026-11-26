@@ -8,8 +8,18 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const rows = await requestRows({ orgId: member(locals).orgId, status: 'Pending Reviewer' });
 	const approvals = rows.length
-		? await db.select({ toolId: audit.tol_id, time: max(audit.aud_time) }).from(audit)
-				.where(and(eq(audit.aud_action, 'Manager approved'), inArray(audit.tol_id, rows.map((r) => r.toolId))))
+		? await db
+				.select({ toolId: audit.tol_id, time: max(audit.aud_time) })
+				.from(audit)
+				.where(
+					and(
+						eq(audit.aud_action, 'Manager approved'),
+						inArray(
+							audit.tol_id,
+							rows.map((r) => r.toolId)
+						)
+					)
+				)
 				.groupBy(audit.tol_id)
 		: [];
 	const approvedAt = new Map(approvals.map((a) => [a.toolId, a.time]));

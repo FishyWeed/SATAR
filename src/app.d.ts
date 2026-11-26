@@ -11,8 +11,15 @@ declare global {
 			 * While the Owner manages an organization, role is 'Administrator', orgId is that organization and asOwner is true.
 			 */
 			user: {
-				id: string; firstName: string; lastName: string; email: string;
-				role: UserRole | null; depId: number | null; orgId: number | null; orgName: string | null; asOwner?: boolean;
+				id: string;
+				firstName: string;
+				lastName: string;
+				email: string;
+				role: UserRole | null;
+				depId: number | null;
+				orgId: number | null;
+				orgName: string | null;
+				asOwner?: boolean;
 			} | null;
 		}
 		interface PageData {
@@ -27,7 +34,13 @@ declare global {
 			theme(next?: 'day' | 'night'): 'day' | 'night';
 			drawer(el: Element): { open(): void; close(): void };
 			dialog(el: Element): { open(): void; close(value?: string): void };
-			confirm(opts: { title: string; body: string; confirm: string; cancel?: string; danger?: boolean }): Promise<boolean>;
+			confirm(opts: {
+				title: string;
+				body: string;
+				confirm: string;
+				cancel?: string;
+				danger?: boolean;
+			}): Promise<boolean>;
 		};
 	}
 }

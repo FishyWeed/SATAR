@@ -16,12 +16,17 @@ if (!out) {
 	console.error('Usage: npm run seed-test -- <file for the test passwords>');
 	process.exit(1);
 }
-const auth = createClient(process.env.PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }).auth.admin;
+const auth = createClient(process.env.PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+	auth: { persistSession: false }
+}).auth.admin;
 const sql = postgres(process.env.DATABASE_URL, { prepare: false });
 
 async function org(name) {
 	const [o] = await sql`select org_id from organization_t where org_name = ${name}`;
-	return o?.org_id ?? (await sql`insert into organization_t (org_name) values (${name}) returning org_id`)[0].org_id;
+	return (
+		o?.org_id ??
+		(await sql`insert into organization_t (org_name) values (${name}) returning org_id`)[0].org_id
+	);
 }
 const people = [
 	// email, first, last, role, department, organization
@@ -38,20 +43,24 @@ const people = [
 ];
 const accounts = {};
 try {
-	const demo = await org('Noctua Demo'), other = await org('Other Org Sdn Bhd');
+	const demo = await org('Noctua Demo'),
+		other = await org('Other Org Sdn Bhd');
 	await sql`update organization_t set org_active = true where org_id in (${demo}, ${other})`;
 	// Every test run starts from the same register: no requests or decisions, and only ChatGPT (seed-catalogue adds the 50 demo tools).
 	await sql`delete from audit_log_t where org_id = ${demo}`;
 	await sql`delete from request_t where org_id = ${demo}`;
 	await sql`delete from tool_t where org_id = ${demo} and tol_name <> 'ChatGPT'`;
 	await sql`delete from category_t where org_id = ${demo} and cat_name not in ('Chatbot', 'Writing', 'Code assistant')`;
-	for (const d of ['IT', 'Finance', 'Marketing', 'HR']) await sql`insert into department_t (org_id, dep_name) values (${demo}, ${d}) on conflict do nothing`;
+	for (const d of ['IT', 'Finance', 'Marketing', 'HR'])
+		await sql`insert into department_t (org_id, dep_name) values (${demo}, ${d}) on conflict do nothing`;
 	await sql`insert into department_t (org_id, dep_name) values (${other}, 'Operations') on conflict do nothing`;
-	for (const c of ['Chatbot', 'Writing', 'Code assistant']) await sql`insert into category_t (org_id, cat_name) values (${demo}, ${c}) on conflict do nothing`;
+	for (const c of ['Chatbot', 'Writing', 'Code assistant'])
+		await sql`insert into category_t (org_id, cat_name) values (${demo}, ${c}) on conflict do nothing`;
 	await sql`insert into category_t (org_id, cat_name) values (${other}, 'Chatbot') on conflict do nothing`;
 	// An approved tool in the Chatbot category only (the tests may add it to other categories).
 	const tool = async (o, name, vendor, url) => {
-		const [c] = await sql`select cat_id from category_t where org_id = ${o} and cat_name = 'Chatbot'`;
+		const [c] =
+			await sql`select cat_id from category_t where org_id = ${o} and cat_name = 'Chatbot'`;
 		await sql`insert into tool_t (org_id, tol_name, tol_vendor, tol_url, tol_status, tol_risk, tol_data_class, tol_conditions, tol_review_date)
 			values (${o}, ${name}, ${vendor}, ${url}, 'Approved', 'Medium', 'Internal', 'No customer data. Turn off chat history.', '2027-06-30')
 			on conflict do nothing`;
@@ -66,10 +75,14 @@ try {
 	for (const [email, first, last, role, dep, orgName] of people) {
 		const password = randomBytes(12).toString('base64url') + '#9a';
 		const old = list.users.find((u) => u.email === email);
-		const { data, error } = old ? await auth.updateUserById(old.id, { password }) : await auth.createUser({ email, password, email_confirm: true });
+		const { data, error } = old
+			? await auth.updateUserById(old.id, { password })
+			: await auth.createUser({ email, password, email_confirm: true });
 		if (error) throw new Error(`${email}: ${error.message}`);
 		const o = orgName ? await org(orgName) : null;
-		const [d] = dep ? await sql`select dep_id from department_t where org_id = ${o} and dep_name = ${dep}` : [{ dep_id: null }];
+		const [d] = dep
+			? await sql`select dep_id from department_t where org_id = ${o} and dep_name = ${dep}`
+			: [{ dep_id: null }];
 		await sql`insert into user_t (usr_id, org_id, usr_f_name, usr_l_name, usr_email, usr_role, dep_id) values (${data.user.id}, ${o}, ${first}, ${last}, ${email}, ${role}, ${d.dep_id})
 			on conflict (usr_id) do update set org_id = excluded.org_id, usr_role = excluded.usr_role, dep_id = excluded.dep_id, usr_active = true`;
 		accounts[email.split('@')[0]] = { email, password };

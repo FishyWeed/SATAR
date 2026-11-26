@@ -8,9 +8,28 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const now = today();
 	const tools = await db
-		.select({ id: tool.tol_id, name: tool.tol_name, reviewDate: tool.tol_review_date, risk: tool.tol_risk, lastRequest: max(request.req_id) })
-		.from(tool).leftJoin(request, eq(request.tol_id, tool.tol_id))
-		.where(and(eq(tool.org_id, member(locals).orgId), eq(tool.tol_status, 'Approved'), lt(tool.tol_review_date, now)))
-		.groupBy(tool.tol_id).orderBy(asc(tool.tol_review_date));
-	return { tools: tools.map((t) => ({ ...t, daysOverdue: Math.round((Date.parse(now) - Date.parse(t.reviewDate!)) / 864e5) })) };
+		.select({
+			id: tool.tol_id,
+			name: tool.tol_name,
+			reviewDate: tool.tol_review_date,
+			risk: tool.tol_risk,
+			lastRequest: max(request.req_id)
+		})
+		.from(tool)
+		.leftJoin(request, eq(request.tol_id, tool.tol_id))
+		.where(
+			and(
+				eq(tool.org_id, member(locals).orgId),
+				eq(tool.tol_status, 'Approved'),
+				lt(tool.tol_review_date, now)
+			)
+		)
+		.groupBy(tool.tol_id)
+		.orderBy(asc(tool.tol_review_date));
+	return {
+		tools: tools.map((t) => ({
+			...t,
+			daysOverdue: Math.round((Date.parse(now) - Date.parse(t.reviewDate!)) / 864e5)
+		}))
+	};
 };

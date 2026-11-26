@@ -2,7 +2,11 @@
 	// A data table that scrolls by keyboard and turns into labelled cards on phones (md: on tablets too).
 	import type { Snippet } from 'svelte';
 
-	let { label, md = false, children }: { label: string; md?: boolean; children: Snippet } = $props();
+	let {
+		label,
+		md = false,
+		children
+	}: { label: string; md?: boolean; children: Snippet } = $props();
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a wide table must scroll with the keyboard) -->
